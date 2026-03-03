@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>RACING LEGENDS</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <style>
-        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #000; }
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #000; touch-action: none; }
         
         #ui-overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -17,32 +17,33 @@
 
         .menu-box {
             background: rgba(20, 20, 20, 0.9);
-            padding: 50px; border-radius: 15px;
+            padding: 5vw; border-radius: 15px;
             border: 2px solid #00f2fe;
             text-align: center; box-shadow: 0 0 40px rgba(0, 242, 254, 0.4);
+            max-width: 80%;
         }
 
-        h1 { font-size: 50px; margin: 0; color: #00f2fe; text-shadow: 2px 2px #000; letter-spacing: 4px; }
-        p { color: #aaa; margin-bottom: 30px; text-transform: uppercase; font-size: 14px; }
+        h1 { font-size: clamp(24px, 8vw, 50px); margin: 0; color: #00f2fe; text-shadow: 2px 2px #000; letter-spacing: 4px; }
+        .controls-hint { color: #aaa; margin: 20px 0; font-size: clamp(10px, 3vw, 14px); line-height: 1.6; }
 
         .btn {
-            padding: 18px 50px; font-size: 22px; cursor: pointer; border: none;
+            padding: 15px 40px; font-size: clamp(16px, 4vw, 22px); cursor: pointer; border: none;
             background: #00f2fe; color: #000; font-weight: 900;
             border-radius: 4px; transition: 0.3s; text-transform: uppercase;
         }
-        .btn:hover { background: #fff; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,242,254,0.4); }
+        .btn:hover { background: #fff; transform: scale(1.05); }
 
         #hud {
-            position: absolute; top: 20px; left: 20px; color: white; display: none; width: calc(100% - 40px);
-            pointer-events: none;
+            position: absolute; top: 10px; left: 10px; color: white; display: none; width: calc(100% - 20px);
+            pointer-events: none; z-index: 50;
         }
-        .stat-group { display: flex; gap: 10px; flex-wrap: wrap; }
-        .stat { background: rgba(0,0,0,0.85); padding: 12px 25px; border-radius: 4px; font-size: 16px; border-left: 5px solid #00f2fe; font-weight: bold; }
-        .pos-indicator { position: absolute; top: 0; right: 0; font-size: 35px; color: #00f2fe; text-shadow: 2px 2px 0 #000; font-weight: 900; }
+        .stat-group { display: flex; gap: 5px; flex-wrap: wrap; }
+        .stat { background: rgba(0,0,0,0.7); padding: 8px 15px; border-radius: 4px; font-size: clamp(10px, 3.5vw, 16px); border-left: 3px solid #00f2fe; font-weight: bold; }
+        .pos-indicator { position: absolute; top: 0; right: 0; font-size: clamp(20px, 6vw, 35px); color: #00f2fe; text-shadow: 2px 2px 0 #000; font-weight: 900; }
 
         #countdown {
             position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
-            font-size: 100px; color: white; display: none; z-index: 150; font-weight: 900;
+            font-size: clamp(60px, 15vw, 100px); color: white; display: none; z-index: 150; font-weight: 900;
             text-shadow: 0 0 30px rgba(0,242,254,0.9);
         }
 
@@ -51,6 +52,15 @@
             display: none; flex-direction: column; justify-content: center; align-items: center;
             z-index: 200; color: white; text-align: center; background: rgba(0,0,0,0.95);
         }
+
+        /* Touch Control Overlay Areas */
+        #touch-controls {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; z-index: 40; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+        }
+        .touch-zone { pointer-events: auto; }
+        #zone-left { grid-row: 1 / 3; }
+        #zone-right { grid-row: 1 / 3; }
     </style>
 </head>
 <body>
@@ -58,24 +68,32 @@
     <div id="ui-overlay">
         <div class="menu-box">
             <h1>RACING LEGENDS</h1>
-            <p>High Octane Competitive Racing</p>
+            <div class="controls-hint">
+                PC: WASD / ARROWS to Drive<br>
+                MOBILE: Touch Left/Right to Steer, Center to Gas
+            </div>
             <button class="btn" onclick="startSequence()">START RACE</button>
         </div>
     </div>
 
     <div id="message-screen">
-        <h1 id="msg-title" style="font-size: 60px;">FINISHED</h1>
-        <p id="msg-desc" style="font-size: 24px;">Result details go here.</p>
+        <h1 id="msg-title" style="font-size: clamp(30px, 10vw, 60px);">FINISHED</h1>
+        <p id="msg-desc" style="font-size: clamp(16px, 4vw, 24px);">Result details go here.</p>
         <button class="btn" onclick="location.reload()">PLAY AGAIN</button>
     </div>
 
     <div id="hud">
         <div class="stat-group">
-            <div class="stat">SPEED: <span id="speed-val">0</span> KM/H</div>
+            <div class="stat">SPEED: <span id="speed-val">0</span></div>
             <div class="stat">COINS: <span id="coin-val">0</span></div>
-            <div class="stat">FINISH: <span id="dist-val">0</span>m</div>
+            <div class="stat">GOAL: <span id="dist-val">0</span>m</div>
         </div>
         <div class="pos-indicator"><span id="pos-val">1</span> / 6</div>
+    </div>
+
+    <div id="touch-controls">
+        <div id="zone-left" class="touch-zone"></div>
+        <div id="zone-right" class="touch-zone"></div>
     </div>
 
     <div id="countdown">3</div>
@@ -86,6 +104,7 @@
         let finishDist = 6000; 
         let isRacing = false, isFinished = false, isDead = false;
         let keys = {};
+        let touch = { left: false, right: false, gas: false };
         let enemies = [], coinObjects = [];
         let frontWheels = [];
         
@@ -102,6 +121,7 @@
             camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 5000);
             
             renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio > 2 ? 2 : window.devicePixelRatio); // Limit pixel ratio for mobile perf
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = true;
             document.body.appendChild(renderer.domElement);
@@ -115,8 +135,6 @@
             clock = new THREE.Clock();
 
             createWorld();
-            
-            // Buat Pemain
             player = createCar(0x00f2fe, true);
             player.position.set(0, 0, 0); 
             scene.add(player);
@@ -125,42 +143,66 @@
             camera.position.set(0, 4.2, 11);
             camera.lookAt(0, 1, -5);
 
-            // Munculkan 5 Musuh
             for(let i=0; i<5; i++) spawnEnemy(i);
-            
-            // Munculkan Koin
             for(let i=0; i<100; i++) spawnCoin(i);
             
+            // Event Listeners
             window.addEventListener('keydown', e => keys[e.code] = true);
             window.addEventListener('keyup', e => keys[e.code] = false);
             window.addEventListener('resize', onWindowResize);
+
+            // Touch Events
+            const zLeft = document.getElementById('zone-left');
+            const zRight = document.getElementById('zone-right');
+
+            const handleTouch = (e, state) => {
+                e.preventDefault();
+                const touches = e.changedTouches;
+                for(let i=0; i<touches.length; i++) {
+                    const x = touches[i].clientX;
+                    const y = touches[i].clientY;
+                    // Gas is top 40% of screen
+                    if (y < window.innerHeight * 0.4) {
+                        touch.gas = state;
+                    } else {
+                        if (x < window.innerWidth / 2) touch.left = state;
+                        else touch.right = state;
+                    }
+                }
+            };
+
+            window.addEventListener('touchstart', (e) => handleTouch(e, true), {passive: false});
+            window.addEventListener('touchend', (e) => {
+                // On end, check which touch remains
+                if (e.touches.length === 0) {
+                    touch.left = touch.right = touch.gas = false;
+                } else {
+                    handleTouch(e, false);
+                }
+            }, {passive: false});
         }
 
         function createCar(color, isPlayer = false) {
             const car = new THREE.Group();
             const mat = new THREE.MeshPhongMaterial({color, shininess: 150});
             
-            // Bodi Utama
             const body = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.8, 5.5), mat);
             body.position.y = 0.8;
             body.castShadow = true;
             car.add(body);
 
-            // Kabin
             const glass = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.7, 2.8), new THREE.MeshPhongMaterial({color: 0x050505}));
             glass.position.set(0, 1.45, -0.4);
             car.add(glass);
 
-            // Spoiler
             const spoiler = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 1), mat);
             spoiler.position.set(0, 1.2, 2.2);
             car.add(spoiler);
 
-            // Roda
-            const wGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.6, 32);
+            const wGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.6, 16); // Lower segments for mobile
             const wMat = new THREE.MeshPhongMaterial({color: 0x111111});
             const wPos = [
-                {p: [-1.3, 0.6, 1.8], f: false}, {p: [1.3, 0.6, 1.8], f: false},
+                {p: [-1.3, 0.6, 1.8]}, {p: [1.3, 0.6, 1.8]},
                 {p: [-1.3, 0.6, -1.8], f: true}, {p: [1.3, 0.6, -1.8], f: true}
             ];
 
@@ -178,7 +220,6 @@
         }
 
         function createWorld() {
-            // Lingkungan
             const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 16000), new THREE.MeshPhongMaterial({color: 0x3d5a2d}));
             ground.rotation.x = -Math.PI/2;
             ground.position.z = -7000;
@@ -189,44 +230,28 @@
             road.position.set(0, 0.05, -7000);
             scene.add(road);
 
-            // Garis Jalan
-            for(let i=0; i<500; i++) {
+            for(let i=0; i<300; i++) { // Fewer markings for perf
                 const s = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 15), new THREE.MeshBasicMaterial({color: 0xdddddd}));
                 s.rotation.x = -Math.PI/2;
-                s.position.set(0, 0.1, -i * 35);
+                s.position.set(0, 0.1, -i * 50);
                 scene.add(s);
             }
 
-            // Gerbang Finish
             const finishPos = -finishDist;
             const finishGate = new THREE.Group();
             finishGate.position.set(0, 0, finishPos);
-            
-            const postL = new THREE.Mesh(new THREE.BoxGeometry(2, 18, 2), new THREE.MeshPhongMaterial({color: 0xffffff}));
-            postL.position.set(-15, 9, 0);
-            finishGate.add(postL);
-            
-            const postR = postL.clone();
-            postR.position.x = 15;
-            finishGate.add(postR);
-
+            const post = new THREE.Mesh(new THREE.BoxGeometry(2, 18, 2), new THREE.MeshPhongMaterial({color: 0xffffff}));
+            const pL = post.clone(); pL.position.set(-15, 9, 0); finishGate.add(pL);
+            const pR = post.clone(); pR.position.set(15, 9, 0); finishGate.add(pR);
             const banner = new THREE.Mesh(new THREE.BoxGeometry(32, 5, 1.5), new THREE.MeshPhongMaterial({color: 0xff0000}));
-            banner.position.set(0, 16, 0);
-            finishGate.add(banner);
-            
-            const checker = new THREE.Mesh(new THREE.PlaneGeometry(28, 10), new THREE.MeshBasicMaterial({color: 0xffffff}));
-            checker.rotation.x = -Math.PI/2;
-            checker.position.y = 0.15;
-            finishGate.add(checker);
-            
+            banner.position.set(0, 16, 0); finishGate.add(banner);
             scene.add(finishGate);
 
-            // Pemandangan
-            for(let i=0; i<250; i++) {
-                const h = 40 + Math.random() * 120;
+            for(let i=0; i<150; i++) {
+                const h = 40 + Math.random() * 80;
                 const b = new THREE.Mesh(new THREE.BoxGeometry(20, h, 20), new THREE.MeshPhongMaterial({color: 0x222233}));
-                const side = i % 2 === 0 ? 35 : -35;
-                b.position.set(side + (Math.random()*15 - 7), h/2, -i * 55);
+                const side = i % 2 === 0 ? 40 : -40;
+                b.position.set(side, h/2, -i * 100);
                 scene.add(b);
             }
         }
@@ -234,26 +259,19 @@
         function spawnEnemy(i) {
             const colors = [0xff2a6d, 0x05ffa1, 0xfce21b, 0xffffff, 0x711c91];
             const enemy = createCar(colors[i % colors.length]);
-            
-            // Posisi Grid
             const lane = (i % 3) - 1; 
-            const row = Math.floor(i / 3) + 1;
-            enemy.position.set(lane * 8, 0, -row * 15);
+            const row = i + 1;
+            enemy.position.set(lane * 8, 0, -row * 20);
             scene.add(enemy);
-            
             enemies.push({
-                mesh: enemy,
-                currentSpeed: 0,
-                targetSpeed: 210 + Math.random() * 25,
-                laneOffset: lane * 8,
-                maneuverTimer: Math.random() * 2,
-                maneuverDirection: 0
+                mesh: enemy, currentSpeed: 0, targetSpeed: 200 + Math.random() * 30,
+                laneOffset: lane * 8, maneuverTimer: Math.random() * 2, maneuverDirection: 0
             });
         }
 
         function spawnCoin(i) {
-            const geo = new THREE.CylinderGeometry(0.8, 0.8, 0.25, 32);
-            const mat = new THREE.MeshPhongMaterial({color: 0xffd700, emissive: 0x665500, shininess: 250});
+            const geo = new THREE.CylinderGeometry(0.8, 0.8, 0.25, 16);
+            const mat = new THREE.MeshPhongMaterial({color: 0xffd700, emissive: 0x443300});
             const coin = new THREE.Mesh(geo, mat);
             coin.rotation.x = Math.PI/2;
             coin.position.set((Math.random()-0.5)*22, 1.6, -300 - (i * 120));
@@ -266,11 +284,10 @@
             const countEl = document.getElementById('countdown');
             countEl.style.display = 'block';
             let c = 3;
-            
             const timer = setInterval(() => {
                 c--;
                 if(c === 0) {
-                    countEl.innerText = "START!";
+                    countEl.innerText = "GO!";
                     isRacing = true;
                     init();
                     animate();
@@ -278,6 +295,7 @@
                     clearInterval(timer);
                     countEl.style.display = 'none';
                     document.getElementById('hud').style.display = 'block';
+                    document.getElementById('touch-controls').style.display = 'grid';
                 } else {
                     countEl.innerText = c;
                 }
@@ -286,35 +304,28 @@
 
         function update() {
             if(!isRacing || isDead || isFinished) return;
-            const delta = clock.getDelta();
+            const delta = Math.min(clock.getDelta(), 0.1);
 
-            // Kontrol Pemain
-            if(keys['ArrowUp'] || keys['KeyW']) {
-                speed += ACCEL_RATE * delta;
-            } else {
-                speed = Math.max(speed - FRICTION * delta, 0);
-            }
+            // Driving Logic (PC + Mobile)
+            const isGassing = keys['ArrowUp'] || keys['KeyW'] || touch.gas;
+            if(isGassing) speed += ACCEL_RATE * delta;
+            else speed = Math.max(speed - FRICTION * delta, 0);
+            
             if(keys['ArrowDown'] || keys['KeyS']) speed = Math.max(speed - 100 * delta, 0);
             speed = Math.min(speed, MAX_SPEED);
 
-            // Efek Getaran Kamera
-            if(speed > 220) {
-                camera.position.x = (Math.random() - 0.5) * 0.05;
-                camera.position.y = 4.2 + (Math.random() - 0.5) * 0.05;
-            } else {
-                camera.position.x = 0;
-                camera.position.y = 4.2;
-            }
-
-            // Kemudi
+            // Steering Logic
             let steerAngle = 0;
-            if(speed > 10) {
-                const turnStr = 22 * delta * (0.45 + (speed/MAX_SPEED));
-                if(keys['ArrowLeft'] || keys['KeyA']) {
+            if(speed > 5) {
+                const turnStr = 22 * delta * (0.5 + (speed/MAX_SPEED));
+                const goLeft = keys['ArrowLeft'] || keys['KeyA'] || touch.left;
+                const goRight = keys['ArrowRight'] || keys['KeyD'] || touch.right;
+
+                if(goLeft) {
                     player.position.x -= turnStr;
                     steerAngle = STEER_MAX;
                     player.rotation.z = THREE.MathUtils.lerp(player.rotation.z, 0.15, 0.1);
-                } else if(keys['ArrowRight'] || keys['KeyD']) {
+                } else if(goRight) {
                     player.position.x += turnStr;
                     steerAngle = -STEER_MAX;
                     player.rotation.z = THREE.MathUtils.lerp(player.rotation.z, -0.15, 0.1);
@@ -323,88 +334,62 @@
                 }
             }
             
-            frontWheels.forEach(w => {
-                w.rotation.y = THREE.MathUtils.lerp(w.rotation.y, steerAngle, 0.15);
-            });
+            frontWheels.forEach(w => w.rotation.y = THREE.MathUtils.lerp(w.rotation.y, steerAngle, 0.15));
 
-            // Gerakan Maju
             player.position.z -= speed * delta * 0.8;
-            const dist = Math.max(0, Math.floor(finishDist + player.position.z));
-            document.getElementById('dist-val').innerText = dist;
+            document.getElementById('dist-val').innerText = Math.max(0, Math.floor(finishDist + player.position.z));
 
-            // Batas Jalan
             if(Math.abs(player.position.x) > 12.5) player.position.x = player.position.x > 0 ? 12.5 : -12.5;
 
-            // Logika Finish
             if(player.position.z <= -finishDist) {
                 isFinished = true;
-                const finalPos = calculatePosition();
-                showEndScreen("VICTORY!", `You finished at Position #${finalPos}!`, "#00f2fe");
+                showEndScreen("VICTORY!", `Pos: #${calculatePosition()}!`, "#00f2fe");
             }
 
-            // Logika Musuh (AI Baru: Manuver Kanan & Kiri)
             enemies.forEach(e => {
-                if(e.currentSpeed < e.targetSpeed) {
-                    e.currentSpeed += (ACCEL_RATE * 0.85) * delta;
-                }
-                
+                if(e.currentSpeed < e.targetSpeed) e.currentSpeed += (ACCEL_RATE * 0.8) * delta;
                 e.mesh.position.z -= e.currentSpeed * delta * 0.8;
-
-                // Update manuver samping
+                
                 e.maneuverTimer -= delta;
                 if(e.maneuverTimer <= 0) {
-                    // Pilih arah acak atau kembali ke jalur asli
-                    e.maneuverDirection = (Math.random() - 0.5) * 10; // Rentang pergeseran
-                    e.maneuverTimer = 2 + Math.random() * 3; // Bertahan di jalur tersebut selama beberapa detik
+                    e.maneuverDirection = (Math.random() - 0.5) * 8;
+                    e.maneuverTimer = 2 + Math.random() * 3;
                 }
-
-                // Pergerakan halus ke arah manuver + efek goyangan alami
                 const targetX = e.laneOffset + e.maneuverDirection + Math.sin(clock.elapsedTime + e.mesh.position.z*0.01) * 1.5;
                 e.mesh.position.x = THREE.MathUtils.lerp(e.mesh.position.x, targetX, 0.02);
-                
-                // Batasi posisi musuh agar tidak keluar jalan
-                if(Math.abs(e.mesh.position.x) > 12) e.mesh.position.x = e.mesh.position.x > 0 ? 12 : -12;
 
-                // Tabrakan
-                if(player.position.distanceTo(e.mesh.position) < 3.5) {
+                if(player.position.distanceTo(e.mesh.position) < 3.2) {
                     isDead = true;
-                    showEndScreen("CRASHED!", "You were destroyed by a rival!", "#ff4444");
+                    showEndScreen("CRASH!", "Rival took you out!", "#ff4444");
                 }
             });
 
-            // Pembaruan HUD
             document.getElementById('pos-val').innerText = calculatePosition();
             document.getElementById('speed-val').innerText = Math.round(speed);
 
-            // Koin
             coinObjects.forEach((c, i) => {
-                c.rotation.y += 6 * delta;
+                c.rotation.y += 4 * delta;
                 if(player.position.distanceTo(c.position) < 3) {
-                    scene.remove(c);
-                    coinObjects.splice(i, 1);
-                    coins += 500;
-                    document.getElementById('coin-val').innerText = coins;
+                    scene.remove(c); coinObjects.splice(i, 1);
+                    coins += 500; document.getElementById('coin-val').innerText = coins;
                 }
-                if(c.position.z > player.position.z + 100) c.position.z -= 3000;
             });
 
-            camera.fov = 70 + (speed / 8);
+            camera.fov = 70 + (speed / 10);
             camera.updateProjectionMatrix();
         }
 
         function calculatePosition() {
             let rank = 1;
-            enemies.forEach(e => {
-                if(e.mesh.position.z < player.position.z) rank++;
-            });
+            enemies.forEach(e => { if(e.mesh.position.z < player.position.z) rank++; });
             return rank;
         }
 
         function showEndScreen(title, desc, color) {
+            document.getElementById('touch-controls').style.display = 'none';
             const screen = document.getElementById('message-screen');
             const titleEl = document.getElementById('msg-title');
-            titleEl.innerText = title;
-            titleEl.style.color = color;
+            titleEl.innerText = title; titleEl.style.color = color;
             document.getElementById('msg-desc').innerText = desc;
             screen.style.display = 'flex';
         }
